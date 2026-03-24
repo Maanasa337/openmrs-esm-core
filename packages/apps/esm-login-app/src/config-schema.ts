@@ -99,12 +99,6 @@ export const configSchema = {
       _description: 'An array of logos to be displayed in the footer next to the OpenMRS logo.',
     },
   },
-  showPasswordOnSeparateScreen: {
-    _type: Type.Boolean,
-    _default: true,
-    _description:
-      'Whether to show the password field on a separate screen. If false, the password field will be shown on the same screen.',
-  },
 };
 
 export interface ConfigSchema {
@@ -131,5 +125,4 @@ export interface ConfigSchema {
     loginUrl: string;
     type: 'basic' | 'oauth2' | 'custom';
   };
-  showPasswordOnSeparateScreen: boolean;
 }

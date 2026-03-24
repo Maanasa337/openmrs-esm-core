@@ -21,7 +21,7 @@ export interface LoginReferrer {
 }
 
 const Login: React.FC = () => {
-  const { showPasswordOnSeparateScreen, provider: loginProvider, links: loginLinks } = useConfig<ConfigSchema>();
+  const { provider: loginProvider, links: loginLinks } = useConfig<ConfigSchema>();
   const isLoginEnabled = useConnectivity();
   const { t } = useTranslation();
   const { user } = useSession();
@@ -34,9 +34,12 @@ const Login: React.FC = () => {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
-  const [showPasswordField, setShowPasswordField] = useState(false);
   const passwordInputRef = useRef<HTMLInputElement>(null);
   const usernameInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    usernameInputRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     if (!user) {
@@ -48,28 +51,7 @@ const Login: React.FC = () => {
     }
   }, [username, navigate, location, user, loginProvider]);
 
-  useEffect(() => {
-    if (showPasswordOnSeparateScreen) {
-      if (showPasswordField) {
-        if (!passwordInputRef.current?.value) {
-          passwordInputRef.current?.focus();
-        }
-      } else {
-        usernameInputRef.current?.focus();
-      }
-    }
-  }, [showPasswordField, showPasswordOnSeparateScreen]);
 
-  const continueLogin = useCallback(() => {
-    const currentUsername = usernameInputRef.current?.value?.trim();
-    if (currentUsername) {
-      // If credentials were autofilled, input onChange might not have been called
-      setUsername(currentUsername);
-      setShowPasswordField(true);
-    } else {
-      usernameInputRef.current?.focus();
-    }
-  }, []);
 
   const changeUsername = useCallback((evt: React.ChangeEvent<HTMLInputElement>) => setUsername(evt.target.value), []);
   const changePassword = useCallback((evt: React.ChangeEvent<HTMLInputElement>) => setPassword(evt.target.value), []);
@@ -83,8 +65,8 @@ const Login: React.FC = () => {
       const currentUsername = usernameInputRef.current?.value?.trim() || username;
       const currentPassword = passwordInputRef.current?.value || password;
 
-      if (showPasswordOnSeparateScreen && !showPasswordField) {
-        continueLogin();
+      if (!currentUsername) {
+        usernameInputRef.current?.focus();
         return false;
       }
 
@@ -118,9 +100,7 @@ const Login: React.FC = () => {
           setErrorMessage(t('invalidCredentials', 'Invalid username or password'));
           setUsername('');
           setPassword('');
-          if (showPasswordOnSeparateScreen) {
-            setShowPasswordField(false);
-          }
+          usernameInputRef.current?.focus();
         }
 
         return true;
@@ -128,13 +108,11 @@ const Login: React.FC = () => {
         if (error instanceof Error) {
           setErrorMessage(error.message);
         } else {
-          setErrorMessage(t('invalidCredentials', 'Invalid username or password'));
-        }
-        setUsername('');
-        setPassword('');
-        if (showPasswordOnSeparateScreen) {
-          setShowPasswordField(false);
-        }
+        setErrorMessage(t('invalidCredentials', 'Invalid username or password'));
+      }
+      setUsername('');
+      setPassword('');
+      usernameInputRef.current?.focus();
       } finally {
         setIsLoggingIn(false);
       }
@@ -143,12 +121,9 @@ const Login: React.FC = () => {
       username,
       password,
       navigate,
-      showPasswordOnSeparateScreen,
-      showPasswordField,
       loginLinks,
       location,
       t,
-      continueLogin,
     ],
   );
 
@@ -183,83 +158,31 @@ const Login: React.FC = () => {
                 required
                 autoFocus
               />
-              {showPasswordOnSeparateScreen ? (
-                <>
-                  <div className={showPasswordField ? undefined : styles.hiddenPasswordField}>
-                    <PasswordInput
-                      id="password"
-                      labelText={t('password', 'Password')}
-                      name="password"
-                      autoComplete="current-password"
-                      onChange={changePassword}
-                      ref={passwordInputRef}
-                      required
-                      value={password}
-                      showPasswordLabel={t('showPassword', 'Show password')}
-                      invalidText={t('validValueRequired', 'A valid value is required')}
-                      aria-hidden={!showPasswordField}
-                      tabIndex={showPasswordField ? 0 : -1}
-                    />
-                  </div>
-                  {showPasswordField ? (
-                    <Button
-                      type="submit"
-                      className={styles.continueButton}
-                      renderIcon={(props) => <ArrowRightIcon size={24} {...props} />}
-                      iconDescription={t('loginButtonIconDescription', 'Log in button')}
-                      disabled={!isLoginEnabled || isLoggingIn}
-                    >
-                      {isLoggingIn ? (
-                        <InlineLoading className={styles.loader} description={t('loggingIn', 'Logging in') + '...'} />
-                      ) : (
-                        t('login', 'Log in')
-                      )}
-                    </Button>
-                  ) : (
-                    <Button
-                      type="submit"
-                      className={styles.continueButton}
-                      renderIcon={(props) => <ArrowRightIcon size={24} {...props} />}
-                      iconDescription={t('continueToPassword', 'Continue to password')}
-                      onClick={(evt) => {
-                        evt.preventDefault();
-                        continueLogin();
-                      }}
-                      disabled={!isLoginEnabled}
-                    >
-                      {t('continue', 'Continue')}
-                    </Button>
-                  )}
-                </>
-              ) : (
-                <>
-                  <PasswordInput
-                    id="password"
-                    labelText={t('password', 'Password')}
-                    name="password"
-                    autoComplete="current-password"
-                    onChange={changePassword}
-                    ref={passwordInputRef}
-                    required
-                    value={password}
-                    showPasswordLabel={t('showPassword', 'Show password')}
-                    invalidText={t('validValueRequired', 'A valid value is required')}
-                  />
-                  <Button
-                    type="submit"
-                    className={styles.continueButton}
-                    renderIcon={(props) => <ArrowRightIcon size={24} {...props} />}
-                    iconDescription={t('loginButtonIconDescription', 'Log in button')}
-                    disabled={!isLoginEnabled || isLoggingIn}
-                  >
-                    {isLoggingIn ? (
-                      <InlineLoading className={styles.loader} description={t('loggingIn', 'Logging in') + '...'} />
-                    ) : (
-                      t('login', 'Log in')
-                    )}
-                  </Button>
-                </>
-              )}
+              <PasswordInput
+                id="password"
+                labelText={t('password', 'Password')}
+                name="password"
+                autoComplete="current-password"
+                onChange={changePassword}
+                ref={passwordInputRef}
+                required
+                value={password}
+                showPasswordLabel={t('showPassword', 'Show password')}
+                invalidText={t('validValueRequired', 'A valid value is required')}
+              />
+              <Button
+                type="submit"
+                className={styles.continueButton}
+                renderIcon={(props) => <ArrowRightIcon size={24} {...props} />}
+                iconDescription={t('loginButtonIconDescription', 'Log in button')}
+                disabled={!isLoginEnabled || isLoggingIn}
+              >
+                {isLoggingIn ? (
+                  <InlineLoading className={styles.loader} description={t('loggingIn', 'Logging in') + '...'} />
+                ) : (
+                  t('login', 'Log in')
+                )}
+              </Button>
             </div>
           </form>
         </Tile>

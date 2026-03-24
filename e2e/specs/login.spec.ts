@@ -13,13 +13,8 @@ test('Login as Admin user', async ({ page }) => {
     await loginPage.goto();
   });
 
-  await test.step('And I enter my username', async () => {
+  await test.step('And I enter my username and password', async () => {
     await page.getByLabel(/username/i).fill(`${process.env.E2E_USER_ADMIN_USERNAME}`);
-    await page.getByText(/continue/i).click();
-  });
-
-  await test.step('And I enter my password', async () => {
-    await page.getByLabel(/^password$/i).waitFor({ state: 'visible', timeout: 10000 });
     await page.getByLabel(/^password$/i).fill(`${process.env.E2E_USER_ADMIN_PASSWORD}`);
   });
 

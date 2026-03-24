@@ -21,5 +21,4 @@ export const mockConfig: ConfigSchema = {
   footer: {
     additionalLogos: [],
   },
-  showPasswordOnSeparateScreen: true,
 };
